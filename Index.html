@@ -1,0 +1,461 @@
+DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SnapGuard Chat - Secure Chat Final</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+<style>
+
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+body, html { height: 100%; background: #000; }
+body { display: flex; justify-content: center; align-items: center; }
+
+.app-container {
+    width: 100%; max-width: 450px; height: 100vh;
+    background-color: #fff;
+    position: relative; overflow: hidden;
+    display: flex; flex-direction: column;
+    box-shadow: 0 0 20px rgba(0, 0, 0, 0.4); 
+}
+
+
+.blur-overlay {
+    position: fixed; top:0; left:0; width:100%; height:100%;
+    backdrop-filter: blur(25px); background: rgba(0,0,0,0.7);
+    display: none; justify-content: center; align-items: center;
+    color:white; font-size:32px; z-index:999;
+}
+.block-overlay {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0, 0, 0, 0.8);
+    display: none; justify-content: center; align-items: center;
+    color: #ff3333; font-size: 20px; font-weight: bold;
+    z-index: 99; 
+    animation: fadeOut 2s ease-out forwards;
+}
+@keyframes fadeOut {
+    0% { opacity: 1; }
+    80% { opacity: 1; }
+    100% { opacity: 0; display: none; }
+}
+
+
+
+#login-register { 
+    display:flex; 
+    flex-direction:column; justify-content:center; align-items:center; 
+    height:100%; width:100%; 
+    background: linear-gradient(135deg, #128C7E, #075E54);
+    color:white; z-index: 100;
+}
+#login-register input { 
+    padding:12px; margin:8px; border:none; border-radius:8px; width:80%; 
+    background: rgba(255, 255, 255, 0.9); color: #333;
+    font-size: 16px;
+}
+#login-register button { 
+    padding:12px 25px; margin-top:20px; border:none; border-radius:25px; 
+    background:#25D366; color:white; cursor:pointer; font-weight: bold;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3); transition: transform 0.2s;
+}
+#login-register button:hover { transform: translateY(-2px); }
+
+
+#list-view {
+    width: 100%; height: 100%; background-color: #f0f2f5; 
+    display: none; 
+    flex-direction: column;
+}
+
+.list-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 15px; background-color: #fff;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.1); 
+    flex-shrink: 0;
+}
+.logo { color: #00a884; font-weight: 700; font-size: 24px; }
+.list-header-icons { display: flex; gap: 20px; color: #54656f; }
+.list-header-icons i { font-size: 22px; cursor: pointer; transition: color 0.2s; }
+.list-search-container { padding: 8px 15px; background-color: #fff; flex-shrink: 0; }
+.meta-ai-wrapper { position: relative; width: 100%; }
+.meta-icon-wrapper {
+    position: absolute; top: 50%; left: 15px; transform: translateY(-50%);
+}
+.meta-circle {
+    width: 20px; height: 20px; border-radius: 50%;
+    background: linear-gradient(135deg, #4f96f3, #7645d8); 
+    border: 2px solid #fff;
+}
+.list-search-bar input {
+    width: 100%; background-color: #f0f2f5; border-radius: 25px;
+    padding: 10px 15px; border: none; outline: none;
+    color: #54656f; font-size: 15px;
+    padding-left: 45px; 
+}
+.filters {
+    display: flex; gap: 6px; padding: 8px 15px;
+    overflow-x: auto; white-space: nowrap; scrollbar-width: none;
+    border-bottom: 1px solid #e0e0e0; background-color: #fff;
+    flex-shrink: 0; 
+}
+.chip {
+    padding: 6px 12px; border-radius: 18px; font-size: 13px;
+    border: 1px solid #ddd;
+    background-color: #fff; color: #54656f; cursor: pointer;
+    transition: background-color 0.2s;
+}
+.chip.active { 
+    background-color: #d9fdd3; color: #008069; font-weight: 600; 
+    border-color: #d9fdd3;
+}
+
+.list-chats { 
+    flex: 1; 
+    overflow-y: auto; 
+    background-color: #fff;
+}
+.contact { 
+    display: flex; padding: 15px; cursor: pointer; position: relative;
+    border-bottom: 1px solid #f0f0f0; transition: background-color 0.1s;
+}
+.avatar-wrapper { position: relative; width: 50px; height: 50px; margin-right: 15px; flex-shrink: 0; }
+.contact-avatar { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 3px solid transparent; }
+.status-ring { border: 3px solid #ff9800; padding: 2px; }
+.contact-info { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.row-top { display: flex; justify-content: space-between; margin-bottom: 2px; }
+.name { font-size: 17px; font-weight: 600; color: #111b21; }
+.time { font-size: 12px; color: #54656f; } 
+.time.unread { color: #008069; font-weight: 600; }
+.row-bottom { display: flex; justify-content: space-between; align-items: center; }
+.message-preview { font-size: 14px; color: #54656f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 80%; display: flex; align-items: center; }
+.ticks { font-size: 14px; margin-right: 3px; color: #53bdeb; } 
+.badge { background-color: #25D366; color: white; font-size: 11px; font-weight: bold; height: 20px; width: 20px; border-radius: 50%; display: flex; justify-content: center; align-items: center; }
+.pin-icon { font-size: 14px; color: #8696a0; margin-left: 5px; transform: rotate(45deg); }
+.fab { 
+    position: absolute; bottom: 80px; right: 20px; 
+    width: 50px; height: 50px; border-radius: 50%; 
+    background-color: #25D366; color: white; 
+    display: flex; justify-content: center; align-items: center; 
+    font-size: 24px; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3); 
+    cursor: pointer; z-index: 10;
+}
+
+.bottom-nav {
+    display: flex; justify-content: space-around; 
+    padding: 10px 0; background-color: #fff; 
+    box-shadow: 0 -1px 3px rgba(0, 0, 0, 0.1);
+    height: 70px; 
+    flex-shrink: 0; 
+    align-items: center;
+}
+.nav-item {
+    display: flex; flex-direction: column; align-items: center; 
+    font-size: 12px; color: #54656f; cursor: pointer;
+    transition: color 0.2s; padding: 5px;
+}
+.nav-item i { font-size: 22px; margin-bottom: 3px; }
+.nav-item.active { color: #00a884; font-weight: 600; }
+
+#chat-view {
+    width: 100%; height: 100%; background-color: #0b141a; 
+    display: flex; flex-direction: column;
+    position: absolute; left: 100%; transition: left 0.3s ease-in-out;
+    z-index: 20;
+}
+#chat-view.active { left: 0; }
+
+.chat-header { 
+    background-color:#1f2c34; padding:10px 15px; display:flex; align-items:center; color:#b7b9bb; 
+    height:60px; box-shadow:0 1px 3px rgba(0,0,0,0.3); flex-shrink: 0;
+}
+.back-arrow { font-size:24px; margin-right:10px; color:#fff; cursor:pointer; }
+.profile-pic { width:40px; height:40px; border-radius:50%; margin-right:10px; background-size:cover; background-color: #54656f;}
+.user-info { flex: 1;}
+.user-name { color:#fff; font-size:16px; font-weight:600; } 
+.chat-header-icons { display: flex; align-items: center;}
+.chat-header-icons span { font-size:22px; margin-left:20px; color:#fff; cursor:pointer; }
+.secure-toggle {
+    margin-left: 10px; width: 40px; height: 20px; background-color: #54656f; 
+    border-radius: 10px; position: relative; cursor: pointer; transition: background-color 0.3s;
+}
+.secure-toggle.on { background-color: #ff3333; }
+.secure-toggle-ball { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; background-color: white; border-radius: 50%; transition: transform 0.3s; }
+.secure-toggle.on .secure-toggle-ball { transform: translateX(20px); }
+.secure-icon { font-size: 14px; margin-right: 5px; color: #fff; }
+
+
+.chat-area { 
+    flex:1; background: #1a2228 url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png') repeat;
+    padding:10px 15px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; 
+}
+.message { max-width:85%; padding:8px 12px; border-radius:10px; font-size:15px; line-height:20px; position:relative; display:flex; flex-direction:column; box-shadow: 0 1px 0.5px rgba(0, 0, 0, 0.13); }
+.received { align-self:flex-start; background-color:#ffffff; color:#000; border-top-left-radius:3px; }
+.sent { align-self:flex-end; background-color:#005c4b; color:#fff; border-top-right-radius:3px; }
+.notification { align-self:center; background-color:rgba(255, 0, 0, 0.1); color:red; font-size:12px; font-weight:600; padding:4px 8px; border-radius:15px; margin:5px 0; }
+.msg-text { word-wrap: break-word; padding-bottom: 2px; }
+.msg-time { font-size:11px; color:#c0c0c0; align-self:flex-end; margin-top:4px; margin-left:8px; display:flex; align-items:center; float:right; }
+
+
+.chat-footer { 
+    background-color:#0b141a; padding:5px 10px; display:flex; align-items:center; height:65px; 
+    flex-shrink: 0;
+}
+.chat-footer-icon { font-size:26px; color:#8696a0; margin:0 5px; cursor:pointer; }
+.input-box { flex:1; background-color:#2a3942; border-radius:25px; padding:12px 18px; color:white; border:none; outline:none; font-size:16px; }
+.mic-btn { width:45px; height:45px; background-color:#00a884; border-radius:50%; margin-left:10px; display: flex; justify-content: center; align-items: center; color: white; cursor: pointer; font-size: 18px; transition: background-color 0.2s; }
+.mic-btn:hover { background-color: #075E54; }
+
+</style>
+</head>
+<body>
+
+<div class="blur-overlay" id="blur">⚠ Screenshot Detected! Notification Sent.</div>
+
+<div class="block-overlay" id="blockOverlay">🔒 SCREENSHOT BLOCKED! Chat is Secure.</div>
+
+<div class="app-container">
+
+    <div id="login-register">
+        <h1>SnapGuard Chat</h1>
+        <p style="margin-bottom: 20px;">Secure Chat</p>
+        <input type="text" id="username" placeholder="Enter username" >
+        <button id="loginBtn">Start Chatting</button>
+    </div>
+
+    <div id="list-view">
+        <div class="list-header">
+            <span class="logo">WhatsApp</span>
+            <div class="list-header-icons">
+                <i class="fas fa-qrcode"></i>
+                <i class="far fa-camera"></i>
+                <i class="fas fa-ellipsis-v"></i>
+            </div>
+        </div>
+
+        <div class="list-search-container">
+            <div class="meta-ai-wrapper">
+                <div class="meta-icon-wrapper">
+                    <div class="meta-circle"></div>
+                </div>
+                <input type="text" id="search-input" placeholder="Ask Meta AI or Search" onkeyup="filterContacts(this.value)">
+            </div>
+        </div>
+<div class="filters">
+            <span class="chip active">All</span>
+            <span class="chip">Unread 45</span>
+            <span class="chip">Favourites 1</span>
+            <span class="chip">Groups 4</span>
+            <span class="chip">Communities</span>
+        </div>
+        
+        <div class="list-chats" id="contacts-list">
+            </div>
+
+        <div class="fab"><i class="fas fa-comment-dots"></i></div>
+
+        <div class="bottom-nav">
+            <div class="nav-item active">
+                <i class="fas fa-comment-alt"></i>
+                <span>Chats</span>
+            </div>
+            <div class="nav-item">
+                <i class="far fa-dot-circle"></i>
+                <span>Updates</span>
+            </div>
+            <div class="nav-item">
+                <i class="fas fa-users"></i>
+                <span>Communities</span>
+            </div>
+            <div class="nav-item">
+                <i class="fas fa-phone-alt"></i>
+                <span>Calls</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="chat-view">
+        <div class="chat-header">
+            <div class="back-arrow" id="backToList">←</div>
+            <div class="profile-pic" id="chatProfile"></div>
+            <div class="user-info">
+                <div class="user-name" id="chatName">Select a Contact</div>
+            </div>
+            <div class="chat-header-icons">
+                <i class="fas fa-shield-alt secure-icon" id="secureIcon"></i>
+                <div class="secure-toggle" id="secureToggle">
+                    <div class="secure-toggle-ball"></div>
+                </div>
+                <span>📹</span> <span>📞</span> <span>⋮</span>
+            </div>
+        </div>
+        <div class="chat-area" id="chatArea">
+            </div>
+        <div class="chat-footer">
+            <span class="chat-footer-icon">☺</span>
+            <input type="text" class="input-box" id="msgInput" placeholder="Message">
+            <span class="chat-footer-icon"><i class="fas fa-paperclip"></i></span>
+            <span class="chat-footer-icon"><i class="fas fa-camera"></i></span>
+            <div class="mic-btn" id="sendBtn"><i class="fas fa-paper-plane"></i></div>
+            <button id="logoutBtnChat" style="display:none;">Logout</button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+
+const users = [
+    {name:"Nikhil", img:"https://media.istockphoto.com/id/1272756535/photo/young-woman-portrait.jpg?s=1024x1024&w=is&k=20&c=iItD3gamLe9zcspI6B1XjFfENPcDy3KdUzcDY0BQ4HU=", preview:"how are you?", time:"10:00 AM", has_status:true, is_unread:true},
+    {name:"Shweta", img:"https://randomuser.me/api/portraits/women/44.jpg", preview:"Good Night😴", time:"12:36 am", has_status:false, is_pinned:true},
+    {name:"Rishika", img:"https://media.istockphoto.com/id/640242630/photo/brunette-girl-with-shiny-wavy-hair-and-beautiful-make-up.jpg?s=1024x1024&w=is&k=20&c=zy-6fnRAUBCkcCh3HlqMa22cklBarhNxmTZRWFlxCzs=", preview:"Hello! Project done?", time:"Yesterday", has_status:true, is_unread:false},
+    {name:"Rishika", img:"https://via.placeholder.com/50/FFC300/ffffff?text=R", preview:"You reacted to 'Okay 👍'", time:"Yesterday", has_status:false, is_unread:false},
+    {name:"Ritik", img:"https://via.placeholder.com/50/DA33FF/ffffff?text=R", preview:"Meeting at 10 AM.", time:"2 days ago", has_status:true, unread_count:1},
+    {name:"Pratiksha", img:"https://media.istockphoto.com/id/1432226243/photo/happy-young-woman-of-color-smiling-at-the-camera-in-a-studio.jpg?s=1024x1024&w=is&k=20&c=eBNzZ9PJ9nNHXoWP-TqFVHOZEjL_F260wMyQK9mKffc=", preview:"Kahan ho?", time:"9:15 am", has_status:false, is_unread:true},
+    {name:"Monika", img:"https://randomuser.me/api/portraits/women/65.jpg", preview:"Gud", time:"Yesterday", has_status:true, is_pinned:true},
+    {name:"Professor Carynthia Kharkongor", img:"https://media.istockphoto.com/id/1325461492/photo/teacher-writing-on-blackboard-in-classroom.jpg?s=1024x1024&w=is&k=20&c=pcXPKY7ofT79KZk_4677uXqrkzeXwVpaPKCd7QjV-_I=", preview:"Tommorow is last date of project submission?", time:"Yesterday", has_status:false, unread_count:2},
+    {name:"xustice", img:"https://randomuser.me/api/portraits/men/32.jpg", preview:"Chalo fir tho main hi bta dunga kal aapko", time:"Yesterday", has_status:true, is_unread:false},
+    {name:"Pooja", img:"https://randomuser.me/api/portraits/women/12.jpg", preview:"Got the file. Thanks!", time:"9:00 am", has_status:false, is_unread:true}
+];
+let currentUser = "";
+let activeContact = "";
+
+const loginRegister = document.getElementById("login-register");
+const listView = document.getElementById("list-view");
+const chatView = document.getElementById("chat-view");
+const contactsListDiv = document.getElementById("contacts-list");
+const chatArea = document.getElementById("chatArea");
+const secureToggle = document.getElementById("secureToggle");
+const blurOverlay = document.getElementById("blur");
+const blockOverlay = document.getElementById("blockOverlay"); 
+
+
+function getSecureFlagKey() {
+    const users = [currentUser, activeContact].sort();
+    return `secureChat_${users[0]}_${users[1]}`;
+}
+function getSecureState() {
+    const key = getSecureFlagKey();
+    return localStorage.getItem(key) === 'on' ? 'on' : 'off';
+}
+function setSecureState(state) {
+    const key = getSecureFlagKey();
+    localStorage.setItem(key, state);
+    updateSecureToggleUI(state);
+}
+function updateSecureToggleUI(state) {
+    if (state === 'on') {
+        secureToggle.classList.add('on');
+    } else {
+        secureToggle.classList.remove('on');
+    }
+}
+
+function loadContacts(filteredUsers = users) {
+    contactsListDiv.innerHTML = "";
+    
+    const sortedContacts = filteredUsers
+        .filter(u => u.name !== currentUser)
+        .sort((a, b) => {
+            if (a.is_pinned && !b.is_pinned) return -1;
+            if (!a.is_pinned && b.is_pinned) return 1;
+            return a.name.localeCompare(b.name);
+        });
+
+    sortedContacts.forEach(u => {
+        const div = document.createElement("div");
+        div.className = "contact";
+        div.onclick = () => { setActiveChat(u.name); };
+
+        const avatarClass = u.has_status ? 'status-ring' : ''; 
+        const unreadClass = u.is_unread || u.unread_count ? 'unread' : '';
+
+        div.innerHTML = `
+            <div class="avatar-wrapper">
+                <img src="${u.img}" class="contact-avatar ${avatarClass}">
+            </div>
+            <div class="contact-info">
+                <div class="row-top">
+                    <span class="name">${u.name}</span>
+                    <span class="time ${unreadClass}">${u.time}</span>
+                </div>
+                <div class="row-bottom">
+                    <span class="message-preview">
+                        <i class="ticks fas fa-check"></i> ${u.preview}
+                    </span>
+                    <span class="status-icons">
+                        ${u.is_pinned ? `<i class="pin-icon fas fa-thumbtack"></i>` : ''}
+                        ${u.unread_count ? `<span class="badge">${u.unread_count}</span>` : ''}
+                    </span>
+                </div>
+            </div>
+        `;
+        contactsListDiv.appendChild(div);
+    });
+}
+function setActiveChat(name){
+    activeContact = name;
+    const profile = users.find(u => u.name === name);
+    document.getElementById("chatName").textContent = name;
+    document.getElementById("chatProfile").style.backgroundImage = `url(${profile.img})`;
+    
+    const initialState = getSecureState();
+    updateSecureToggleUI(initialState);
+    
+    showMessages();
+    chatView.classList.add('active'); 
+}
+function showMessages(){
+    chatArea.innerHTML = "";
+    if(!activeContact) return;
+
+    const chatKey = currentUser + "-" + activeContact;
+    const chatKeyRev = activeContact + "-" + currentUser;
+
+    const msgs = JSON.parse(localStorage.getItem(chatKey) || "[]")
+        .concat(JSON.parse(localStorage.getItem(chatKeyRev) || "[]"));
+    msgs.sort((a,b) => a.time - b.time);
+
+    if (msgs.length === 0) {
+        chatArea.innerHTML = '<p style="color: #ccc; text-align: center; margin-top: 20px;">Say Hi to ' + activeContact + '!</p>';
+    }
+
+    msgs.forEach(m => {
+        const div = document.createElement("div");
+        
+        if (m.is_notification) {
+            div.className = "notification";
+            div.textContent = m.text;
+            chatArea.appendChild(div);
+            return; 
+        }
+
+        div.className = "message " + (m.sender === currentUser ? "sent" : "received");
+        const timeObj = new Date(m.time);
+        const timeStr = `${timeObj.getHours()}:${timeObj.getMinutes().toString().padStart(2, '0')} ${m.sender === currentUser ? '✓✓' : ''}`;
+        
+        div.innerHTML = `<span class="msg-text">${m.text}</span><span class="msg-time">${timeStr}</span>`;
+        chatArea.appendChild(div);
+    });
+    chatArea.scrollTop = chatArea.scrollHeight;
+}
+function sendMessage(){
+    if(!activeContact) return;
+    const input = document.getElementById("msgInput");
+    const text = input.value.trim();
+    if(!text) return;
+    
+    const key = currentUser + "-" + activeContact;
+    const msgs = JSON.parse(localStorage.getItem(key) || "[]");
+    msgs.push({sender: currentUser, text, time: Date.now(), is_notification: false});
+    localStorage.setItem(key, JSON.stringify(msgs));
+    input.value = "";
+    showMessages();
+}
+
+function sendScreenshotNotification(){
+    const receiver = activeContact;
+    const sender = currentUser;
+    if (!receiver || !sender) return; 
+    const notificationKey = receiver + "-" + sender;
+   
